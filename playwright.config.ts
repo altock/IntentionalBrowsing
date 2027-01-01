@@ -1,6 +1,4 @@
 import { defineConfig } from '@playwright/test';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
 /**
  * Playwright configuration for browser extension E2E testing.
@@ -15,9 +13,6 @@ import { fileURLToPath } from 'url';
  * - Also require persistent context and headed mode
  * - Tests are in separate file (firefox.spec.ts) due to different fixture setup
  */
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export default defineConfig({
   testDir: './tests/e2e',

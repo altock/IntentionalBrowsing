@@ -1,5 +1,5 @@
-import type { BlockDecision, BlockMode, PlatformId, StorageSchema } from './types.js';
-import { PLATFORM_RULES, DEFAULT_STORAGE } from './config.js';
+import type { BlockDecision, PlatformId, StorageSchema } from './types.js';
+import { PLATFORM_RULES } from './config.js';
 
 declare const browser: typeof chrome | undefined;
 

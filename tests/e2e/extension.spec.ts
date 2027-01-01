@@ -93,7 +93,7 @@ async function createExtensionContext(): Promise<BrowserContext> {
 async function safeNavigate(page: Page, url: string): Promise<void> {
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  } catch (e) {
+  } catch {
     // If navigation was aborted (common with Twitter), wait and continue
     // The page might still be usable
     await page.waitForTimeout(2000);

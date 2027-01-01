@@ -13,22 +13,31 @@
     "test:e2e:all": "playwright test",
     "test:all": "npm run test && npm run test:e2e:all",
     "firefox:run": "web-ext run --source-dir=dist/firefox",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint .",
     "clean": "rm -rf dist"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.40.0",
     "@types/chrome": "^0.0.260",
     "@types/node": "^20.10.0",
     "esbuild": "^0.19.8",
-    "eslint": "^8.55.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
     "jsdom": "^23.0.1",
     "playwright-webextext": "^0.0.3",
     "typescript": "^5.3.2",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^1.0.4",
     "web-ext": "8.10.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18.18.0"
+  },
+  "overrides": {
+    "playwright-webextext": {
+      "@playwright/test": "$@playwright/test",
+      "playwright": "$@playwright/test"
+    }
   }
 }

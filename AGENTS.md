@@ -1,6 +1,10 @@
 # Project Notes
 
-- `npm run lint` currently fails because the repository has no ESLint configuration. Do not report lint as passing until the configuration is added.
+- `npm run lint` uses `eslint.config.js` (ESLint 9) and covers the source, the tests, and the build scripts.
+
+- `playwright-webextext` asks for Playwright 1.26 exactly. Without the `overrides` entry in `package.json`, `npm install` and `npm ci` fail with `ERESOLVE`. Keep the entry while that package is a dependency.
+
+- `npm run test:e2e` tests what is in `dist/`. Run `npm run build` first. It also replaces the tracked files in `playwright-report/` and `test-results/`; to keep them, pass `--reporter=list --output=<another folder>`.
 
 - The popup renders changes before a save finishes. Do not rebuild unchanged controls when the background confirms the save. This can discard text entered immediately after selecting a redirect option.
 

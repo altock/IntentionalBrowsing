@@ -1,6 +1,6 @@
 import * as esbuild from 'esbuild';
-import { copyFileSync, mkdirSync, existsSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'fs';
-import { join, dirname } from 'path';
+import { copyFileSync, mkdirSync, existsSync, cpSync, readFileSync, writeFileSync } from 'fs';
+import { join } from 'path';
 
 const isWatch = process.argv.includes('--watch');
 

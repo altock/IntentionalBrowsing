@@ -45,7 +45,8 @@ Output:
 
 ```bash
 npm test             # Unit and integration tests (Vitest)
-npm run test:e2e     # E2E tests (Playwright)
+npm run test:e2e     # E2E tests (Playwright); run npm run build first
+npm run lint         # ESLint
 ```
 
 ## How it works
