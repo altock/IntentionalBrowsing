@@ -14,7 +14,7 @@ A browser extension that blocks algorithmic feeds while preserving the features 
 | Instagram | Feed, Explore, Reels | DMs, profiles, individual posts |
 | Facebook | Feed, Watch, Reels | Messages, groups, events, marketplace |
 | LinkedIn | Feed | Messages, jobs, profiles |
-| TikTok | Everything | — |
+| TikTok | For You, Following, Explore, and other feeds | Direct links to profiles, videos, and photos |
 
 ## Install
 
@@ -22,6 +22,12 @@ A browser extension that blocks algorithmic feeds while preserving the features 
 - **Firefox**: Coming soon
 
 Or load unpacked from `dist/chrome` or `dist/firefox` after building.
+
+## Alternative pages
+
+Open the extension popup, choose **Alternative page** in a site's redirect menu, enter a full `https://` or `http://` address, and select **Save page**. Blocked visits to that site go there automatically. Each site can have its own destination.
+
+Choose another redirect option to stop using the alternative page. Destinations cannot be blocked feeds. Until an address is saved, the extension shows its block page.
 
 ## Build
 
@@ -38,8 +44,9 @@ Output:
 ## Test
 
 ```bash
-npm test             # Unit tests (Vitest)
-npm run test:e2e     # E2E tests (Playwright)
+npm test             # Unit and integration tests (Vitest)
+npm run test:e2e     # E2E tests (Playwright); run npm run build first
+npm run lint         # ESLint
 ```
 
 ## How it works
@@ -48,7 +55,7 @@ npm run test:e2e     # E2E tests (Playwright)
 
 **Soft blocks**: DOM hiding via content scripts with MutationObserver for dynamic content.
 
-**SPA detection**: Content scripts patch `history.pushState`/`replaceState` to catch in-app route changes.
+**SPA detection**: Content scripts use the Navigation API to catch in-app route changes in Chrome. Firefox uses `webNavigation`.
 
 ## Privacy
 

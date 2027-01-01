@@ -1,8 +1,15 @@
 /**
  * SPA Router - Detects navigation changes in single-page applications
  *
- * Works by patching history.pushState/replaceState and listening for popstate.
+ * Content scripts run in an isolated world, so patching history here only catches
+ * calls made by the extension itself. The Navigation API reports the page's own
+ * pushState/replaceState calls. Popstate covers browsers without that API.
  */
+
+/** The Navigation API, where the browser has it. */
+function getNavigation(): EventTarget | undefined {
+  return (window as Window & { navigation?: EventTarget }).navigation;
+}
 
 export type LocationChangeCallback = (url: string) => void;
 
@@ -11,13 +18,14 @@ export class Router {
   private lastUrl: string = '';
   private originalPushState: typeof history.pushState | null = null;
   private originalReplaceState: typeof history.replaceState | null = null;
-  private popstateHandler: ((event: PopStateEvent) => void) | null = null;
+  private popstateHandler: (() => void) | null = null;
 
   init(): string {
     this.lastUrl = window.location.href;
     this.patchHistory();
     this.popstateHandler = () => this.handleNavigation();
     window.addEventListener('popstate', this.popstateHandler);
+    getNavigation()?.addEventListener('currententrychange', this.popstateHandler);
     return this.lastUrl;
   }
 
@@ -81,10 +89,10 @@ export class Router {
   }
 
   /**
-   * Redirect to a new URL
+   * Redirect to a new URL, replacing the current entry so Back skips the blocked page
    */
   redirect(url: string): void {
-    window.location.href = url;
+    window.location.replace(url);
   }
 
   destroy(): void {
@@ -96,6 +104,7 @@ export class Router {
     }
     if (this.popstateHandler) {
       window.removeEventListener('popstate', this.popstateHandler);
+      getNavigation()?.removeEventListener('currententrychange', this.popstateHandler);
     }
     this.listeners.clear();
   }

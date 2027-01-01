@@ -1,10 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Intentional Browsing",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Block the feed. Keep the signal. Visit on purpose.",
   "permissions": [
     "storage",
+    "webNavigation",
     "webRequest",
     "webRequestBlocking",
     "*://twitter.com/*",
@@ -34,6 +35,9 @@
     "scripts": ["background.js"],
     "persistent": true
   },
+  "web_accessible_resources": [
+    "ui/blocked.html"
+  ],
   "browser_action": {
     "default_popup": "ui/popup.html",
     "default_title": "Intentional Browsing"
@@ -113,7 +117,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "intentional-browsing@example.com",
-      "strict_min_version": "142.0",
+      "strict_min_version": "147.0",
       "data_collection_permissions": {
         "required": ["none"]
       }
