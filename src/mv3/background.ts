@@ -177,16 +177,6 @@ async function handleMessage(message: ExtensionMessage): Promise<ExtensionRespon
       return { success: true };
     }
 
-    case 'GET_STATS': {
-      const config = await Storage.load();
-      return { success: true, data: config.stats };
-    }
-
-    case 'INCREMENT_BLOCK_COUNT': {
-      await Storage.incrementBlockCount();
-      return { success: true };
-    }
-
     default:
       return { success: false, error: `Unknown message type: ${message.type}` };
   }

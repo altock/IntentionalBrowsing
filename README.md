@@ -22,7 +22,7 @@ To run your own build, see [Load a local build](#load-a-local-build).
 | Facebook (off by default) | Home feed, stories, Watch, Reels | Messages, groups, events, Marketplace, profiles | Messages; the home page stays open with its feed hidden |
 | TikTok | For You, Following, Explore, and everything else | Direct links to profiles, videos, and photos; sign-in | Block page |
 
-On YouTube, the extension also hides recommendations, end cards, and Shorts shelves, and turns off autoplay. A Short that you select inside YouTube opens in the normal video player. A direct link to a Short does the same in Firefox, but goes to Subscriptions in Chrome.
+On YouTube, the extension also hides recommendations, end cards, and Shorts shelves, and turns off autoplay. A Short opens in the normal video player, whether you select it inside YouTube or follow a direct link. If you choose another redirect option for YouTube, direct links to Shorts go there instead.
 
 LinkedIn support is in the code but hidden in the popup, because it doesn't work yet. See [issue 1](https://github.com/altock/IntentionalBrowsing/issues/1).
 

@@ -112,7 +112,6 @@ describe('popup config updates', () => {
     sendMessage.mockImplementationOnce((message: ExtensionMessage, callback: (response: ExtensionResponse<StorageSchema>) => void) => {
       const saved = applyConfigUpdate(stored, message.payload as any);
       saved.platforms.instagram = { ...saved.platforms.instagram, enabled: false };
-      saved.stats = { blocksTotal: 1, lastBlock: 123 };
       finishSave = () => callback({ success: true, data: saved });
     });
     const select = document.querySelector('.platform[data-platform="reddit"] select') as HTMLSelectElement;

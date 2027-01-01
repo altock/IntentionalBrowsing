@@ -80,21 +80,12 @@ export interface TwitterCustomSettings {
 }
 
 /**
- * Usage statistics
- */
-export interface Stats {
-  blocksTotal: number;
-  lastBlock: number | null;
-}
-
-/**
  * Root storage schema
  */
 export interface StorageSchema {
   schemaVersion: number;
   globalEnabled: boolean;
   platforms: Record<PlatformId, PlatformConfig>;
-  stats: Stats;
 }
 
 /**
@@ -150,9 +141,7 @@ export type MessageType =
   | 'UPDATE_CONFIG'
   | 'SYNC_CONFIG'
   | 'CHECK_URL'
-  | 'NAVIGATE'
-  | 'GET_STATS'
-  | 'INCREMENT_BLOCK_COUNT';
+  | 'NAVIGATE';
 
 /**
  * Message payload for communication between scripts

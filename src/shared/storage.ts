@@ -60,7 +60,6 @@ export function migrateSchema(data: unknown): StorageSchema {
   const schema = obj as unknown as StorageSchema;
 
   result.globalEnabled = schema.globalEnabled;
-  result.stats = schema.stats ? deepClone(schema.stats) : result.stats;
 
   for (const key of Object.keys(result.platforms) as PlatformId[]) {
     if (schema.platforms?.[key]) {
@@ -167,17 +166,6 @@ export const Storage = {
   async toggleGlobal(enabled: boolean): Promise<StorageSchema> {
     return this.update((config) => {
       config.globalEnabled = enabled;
-      return config;
-    });
-  },
-
-  /**
-   * Increment block count and update last block timestamp
-   */
-  async incrementBlockCount(): Promise<StorageSchema> {
-    return this.update((config) => {
-      config.stats.blocksTotal += 1;
-      config.stats.lastBlock = Date.now();
       return config;
     });
   },

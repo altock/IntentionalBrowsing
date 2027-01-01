@@ -195,18 +195,30 @@ describe('Storage', () => {
     });
   });
 
-  describe('incrementBlockCount', () => {
-    it('should increment total block count', async () => {
+  describe('block counts saved by 0.1.2 and earlier', () => {
+    const saveOldConfig = () => {
       mockStorage['config'] = {
-        ...DEFAULT_STORAGE,
-        stats: { blocksTotal: 5, lastBlock: null },
+        ...deepClone(DEFAULT_STORAGE),
+        globalEnabled: false,
+        stats: { blocksTotal: 5, lastBlock: 1767225600000 },
       };
+    };
 
-      await Storage.incrementBlockCount();
+    it('are deleted on load, and the settings stay', async () => {
+      saveOldConfig();
+      const config = await Storage.load();
 
-      const saved = mockStorage['config'] as StorageSchema;
-      expect(saved.stats.blocksTotal).toBe(6);
-      expect(saved.stats.lastBlock).toBeGreaterThan(0);
+      expect(mockStorage['config']).not.toHaveProperty('stats');
+      expect(mockStorage['config']).toMatchObject({ globalEnabled: false });
+      expect(config).toEqual(mockStorage['config']);
+    });
+
+    it('are deleted when a setting changes first', async () => {
+      saveOldConfig();
+      await Storage.updatePlatform('reddit', { enabled: false });
+
+      expect(mockStorage['config']).not.toHaveProperty('stats');
+      expect((mockStorage['config'] as StorageSchema).platforms.reddit.enabled).toBe(false);
     });
   });
 
@@ -272,7 +284,6 @@ describe('migrateSchema', () => {
         twitter: DEFAULT_STORAGE.platforms.twitter,
         // Missing other platforms
       },
-      stats: DEFAULT_STORAGE.stats,
     };
 
     const migrated = migrateSchema(partialSchema);
@@ -296,7 +307,6 @@ describe('migrateSchema', () => {
           customSettings: { disableAutoplay: false },
         },
       },
-      stats: DEFAULT_STORAGE.stats,
     };
 
     const migrated = migrateSchema(partialSchema);

@@ -11,12 +11,13 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Match a blocked pattern. Group 1 is the host, and later groups are the `*` segments. */
 function buildRegex(hosts: string[], pattern: string): string {
   const hostGroup = hosts.map(escapeRegex).join('|');
   const path = pattern.split('/').filter(Boolean).map(segment =>
     segment === '**' ? '(?:/[^?#]*)?' :
-      segment.endsWith('*') ? `/${escapeRegex(segment.slice(0, -1))}[^/?#]+` : '/' + escapeRegex(segment)).join('');
-  return `^https?://(?:${hostGroup})(?::[0-9]+)?${path}/*(?:[?#].*)?$`;
+      segment.endsWith('*') ? `/(${escapeRegex(segment.slice(0, -1))}[^/?#]+)` : '/' + escapeRegex(segment)).join('');
+  return `^https?://(${hostGroup})(?::[0-9]+)?${path}/*(?:[?#].*)?$`;
 }
 
 /** Choose what one blocked pattern does, or null when a content script handles it. */
@@ -33,6 +34,11 @@ function getAction(platform: PlatformConfig, rules: PlatformRules, pattern: UrlP
   }
   if (target === 'blocked') return redirect({ extensionPath: BLOCKED_PAGE });
   if (target.startsWith('/')) return redirect({ transform: { path: target } });
+
+  // The video ID is the first `*` segment, so it is group 2.
+  if (pattern.redirect === 'shorts-redirect') {
+    return redirect({ regexSubstitution: 'https://\\1/watch?v=\\2' });
+  }
 
   // Feed-hiding options cover the home feed only. Other blocked pages use their own redirect.
   if (pattern.mode !== 'hard' || !rules.defaultRedirect.startsWith('/')) return null;

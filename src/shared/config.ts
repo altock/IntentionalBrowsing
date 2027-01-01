@@ -142,10 +142,6 @@ export const DEFAULT_STORAGE: StorageSchema = {
   schemaVersion: SCHEMA_VERSION,
   globalEnabled: true,
   platforms: DEFAULT_PLATFORMS,
-  stats: {
-    blocksTotal: 0,
-    lastBlock: null,
-  },
 };
 
 /**

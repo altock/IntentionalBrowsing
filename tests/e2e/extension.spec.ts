@@ -550,6 +550,60 @@ test.describe('Intentional Browsing Extension', () => {
       });
     }
 
+    /** Open an address and return the full address it ends on, query included. */
+    async function finalUrl(url: string): Promise<string> {
+      const page = await context.newPage();
+      try {
+        await page.goto(url).catch(error => {
+          if (!/ERR_ABORTED|interrupted/.test(String(error))) throw error;
+        });
+        await page.waitForLoadState();
+        return page.url();
+      } finally {
+        await page.close();
+      }
+    }
+
+    // Video IDs are case-sensitive, so these use capitals, digits, and both symbols.
+    const shortLinks = [
+      ['https://www.youtube.com/shorts/aB3_x-Yz9Qk', 'https://www.youtube.com/watch?v=aB3_x-Yz9Qk'],
+      ['https://www.youtube.com/shorts/aB3_x-Yz9Qk/', 'https://www.youtube.com/watch?v=aB3_x-Yz9Qk'],
+      ['https://www.youtube.com/shorts/aB3_x-Yz9Qk?si=share&feature=x', 'https://www.youtube.com/watch?v=aB3_x-Yz9Qk'],
+      ['https://youtube.com/shorts/aB3_x-Yz9Qk', 'https://youtube.com/watch?v=aB3_x-Yz9Qk'],
+      ['https://www.youtube.com/shorts', 'https://www.youtube.com/feed/subscriptions'],
+      ['https://www.youtube.com/shorts/', 'https://www.youtube.com/feed/subscriptions'],
+    ];
+
+    test('direct links to Shorts open in the video player', async () => {
+      for (const [url, destination] of shortLinks) {
+        expect(await finalUrl(url), url).toBe(destination);
+      }
+    });
+
+    test('direct links to Shorts open before the settings have loaded', async () => {
+      // Only the packaged rules apply until the service worker adds the dynamic ones.
+      await popup.evaluate(async () => {
+        const rules = await chrome.declarativeNetRequest.getDynamicRules();
+        await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: rules.map(rule => rule.id) });
+      });
+      try {
+        for (const [url, destination] of shortLinks) {
+          expect(await finalUrl(url), url).toBe(destination);
+        }
+      } finally {
+        // A changed setting makes the service worker write the dynamic rules again.
+        await configure('reddit', { enabled: false });
+      }
+    });
+
+    test('direct links to Shorts follow the redirect option the user picked', async () => {
+      const short = 'https://www.youtube.com/shorts/aB3_x-Yz9Qk';
+      await configure('youtube', { redirectTarget: '/feed/subscriptions' });
+      expect(await visit(short)).toBe('https://www.youtube.com/feed/subscriptions');
+      await configure('youtube', { redirectTarget: 'blocked' });
+      expect(await visit(short)).toBe(blockedPage());
+    });
+
     for (const redirectTarget of ['blocked', '/inbox', 'custom']) {
       test(`TikTok direct links open with the ${redirectTarget} option`, async () => {
         await configure('tiktok', {

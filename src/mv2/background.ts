@@ -79,16 +79,6 @@ function getHardBlockRedirect(url: string): string | null {
   return buildRedirectUrl(url, decision.redirectUrl, api.runtime.id);
 }
 
-function recordBlock(): void {
-  void Storage.incrementBlockCount()
-    .then((config) => {
-      cachedConfig = config;
-    })
-    .catch((error) => {
-      console.error('[IntentionalBrowsing] Failed to record block:', error);
-    });
-}
-
 /**
  * Handle a single-page application navigation after the initial request.
  */
@@ -100,7 +90,6 @@ async function handleHistoryNavigation(tabId: number, url: string): Promise<void
   }
 
   console.log('[IntentionalBrowsing] Blocking:', url, '→', redirectUrl);
-  recordBlock();
   // Firefox-only option: replace the feed's history entry so Back skips it.
   const update: chrome.tabs.UpdateProperties & { loadReplace: boolean } = { url: redirectUrl, loadReplace: true };
   await api.tabs.update(tabId, update);
@@ -116,7 +105,6 @@ function redirectRequest(url: string): chrome.webRequest.BlockingResponse | unde
   }
 
   console.log('[IntentionalBrowsing] Blocking:', url, '→', redirectUrl);
-  recordBlock();
   return { redirectUrl };
 }
 
@@ -204,17 +192,6 @@ async function handleMessage(message: ExtensionMessage): Promise<ExtensionRespon
     case 'NAVIGATE': {
       const { tabId, url } = message.payload as { tabId: number; url: string };
       await api.tabs.update(tabId, { url });
-      return { success: true };
-    }
-
-    case 'GET_STATS': {
-      const config = cachedConfig || await Storage.load();
-      return { success: true, data: config.stats };
-    }
-
-    case 'INCREMENT_BLOCK_COUNT': {
-      await Storage.incrementBlockCount();
-      cachedConfig = await Storage.load();
       return { success: true };
     }
 

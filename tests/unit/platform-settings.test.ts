@@ -116,11 +116,7 @@ describe('havePlatformSettingsChanged', () => {
     expect(havePlatformSettingsChanged('youtube', DEFAULT_STORAGE, youtubeDisabled)).toBe(true);
   });
 
-  it('ignores stats and other-platform changes', () => {
-    const statsChanged = {
-      ...DEFAULT_STORAGE,
-      stats: { blocksTotal: 1, lastBlock: 123 },
-    };
+  it('ignores other-platform changes', () => {
     const twitterDisabled = {
       ...DEFAULT_STORAGE,
       platforms: {
@@ -129,7 +125,6 @@ describe('havePlatformSettingsChanged', () => {
       },
     };
 
-    expect(havePlatformSettingsChanged('youtube', DEFAULT_STORAGE, statsChanged)).toBe(false);
     expect(havePlatformSettingsChanged('youtube', DEFAULT_STORAGE, twitterDisabled)).toBe(false);
   });
 });

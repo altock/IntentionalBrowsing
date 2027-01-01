@@ -11,7 +11,21 @@
       }
     },
     "condition": {
-      "regexFilter": "^https?://(?:www\\.|m\\.)?youtube\\.com/shorts(?:/.*)?(?:\\?.*)?$",
+      "regexFilter": "^https?://(?:www\\.|m\\.)?youtube\\.com/shorts(?:/*|/+[^/?#]+/+[^/?#].*)(?:\\?.*)?$",
+      "resourceTypes": ["main_frame"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "regexSubstitution": "https://\\1/watch?v=\\2"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https?://((?:www\\.|m\\.)?youtube\\.com)/shorts/+([^/?#]+)/*(?:\\?.*)?$",
       "resourceTypes": ["main_frame"]
     }
   }

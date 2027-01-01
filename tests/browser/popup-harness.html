@@ -21,8 +21,7 @@
         facebook: { enabled: false, hardBlocks: { watch: true, reels: true }, softBlocks: { feed: true, stories: true, peopleYouMayKnow: true }, redirectTarget: '/messages/' },
         linkedin: { enabled: false, hardBlocks: {}, softBlocks: { feed: true, peopleYouMayKnow: true }, redirectTarget: 'feed-block' },
         tiktok: { enabled: true, hardBlocks: { all: true }, softBlocks: {}, redirectTarget: 'blocked' }
-      },
-      stats: { blocksTotal: 0, lastBlock: null }
+      }
     };
     let storedConfig = JSON.parse(localStorage.getItem(storageKey) || JSON.stringify(defaultConfig));
     let saveNumber = 0;
