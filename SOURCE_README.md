@@ -3,7 +3,7 @@
 ## Requirements
 
 - **OS:** macOS, Linux, or Windows
-- **Node.js:** v18.18.0 or higher
+- **Node.js:** v20.0.0 or higher
 - **npm:** v9.0.0 or higher
 
 ## Build Steps

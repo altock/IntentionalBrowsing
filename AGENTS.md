@@ -2,7 +2,9 @@
 
 - `npm run lint` uses `eslint.config.js` (ESLint 9) and covers the source, the tests, and the build scripts.
 
-- `playwright-webextext` asks for Playwright 1.26 exactly. Without the `overrides` entry in `package.json`, `npm install` and `npm ci` fail with `ERESOLVE`. Keep the entry while that package is a dependency.
+- Start one visible test Chrome at a time. Several that start at the same moment can hang at launch on macOS (Playwright 1.66.1, Chrome for Testing 161), and the test then reports a `beforeAll` timeout. Keep `workers: 1`.
+
+- After a Playwright update, run `npx playwright install chromium firefox`. Keep `playwright-webextext` at 0.0.5 or later: 0.0.3 pins Playwright 1.26, and `npm install` and `npm ci` then fail with `ERESOLVE`.
 
 - `npm run test:e2e` tests what is in `dist/`. Run `npm run build` first. It also replaces the tracked files in `playwright-report/` and `test-results/`; to keep them, pass `--reporter=list --output=<another folder>`.
 
