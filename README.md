@@ -2,65 +2,94 @@
 
 **Block the feed. Keep the signal. Visit on purpose.**
 
-A browser extension that blocks algorithmic feeds while preserving the features you actually use—DMs, search, subscriptions, and direct links.
-
-## What it does
-
-| Platform | Blocked | Allowed |
-|----------|---------|---------|
-| X/Twitter | Home feed, For You | Messages, notifications, profiles, individual tweets |
-| Reddit | Home, Popular, r/all | Subreddits, comments, search, user profiles |
-| YouTube | Home, Shorts, Trending | Subscriptions, watch pages, search, channels |
-| Instagram | Feed, Explore, Reels | DMs, profiles, individual posts |
-| Facebook | Feed, Watch, Reels | Messages, groups, events, marketplace |
-| LinkedIn | Feed | Messages, jobs, profiles |
-| TikTok | For You, Following, Explore, and other feeds | Direct links to profiles, videos, and photos |
+A browser extension that blocks algorithmic feeds and keeps the parts you use on purpose: messages, search, subscriptions, and direct links.
 
 ## Install
 
-- **Chrome**: [Chrome Web Store](https://chrome.google.com/webstore/detail/intentional-browsing) (pending)
-- **Firefox**: Coming soon
+- **Chrome**: [Chrome Web Store](https://chromewebstore.google.com/detail/intentional-browsing/dbkagbdbogiggfankjpgknndkkgkplnb)
+- **Firefox**: [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/intentional-browsing-ext/)
 
-Or load unpacked from `dist/chrome` or `dist/firefox` after building.
+To run your own build, see [Load a local build](#load-a-local-build).
 
-## Alternative pages
+## What it does
 
-Open the extension popup, choose **Alternative page** in a site's redirect menu, enter a full `https://` or `http://` address, and select **Save page**. Blocked visits to that site go there automatically. Each site can have its own destination.
+| Site | Blocked | Still open | Blocked visits go to |
+|------|---------|------------|----------------------|
+| X / Twitter | Home feed | Messages, notifications, Explore, search, lists, profiles, posts | Block page |
+| Reddit | Home, Popular, r/all | Subreddits, comments, search, profiles | Block page |
+| YouTube | Home feed, Shorts tab, Trending, Explore | Subscriptions, videos, search, channels, playlists | Subscriptions; the home page stays open with its feed hidden |
+| Instagram | Home feed, Explore, Reels tab | Messages, profiles, posts, stories | Messages |
+| Facebook (off by default) | Home feed, stories, Watch, Reels | Messages, groups, events, Marketplace, profiles | Messages; the home page stays open with its feed hidden |
+| TikTok | For You, Following, Explore, and everything else | Direct links to profiles, videos, and photos; sign-in | Block page |
 
-Choose another redirect option to stop using the alternative page. Destinations cannot be blocked feeds. Until an address is saved, the extension shows its block page.
+On YouTube, the extension also hides recommendations, end cards, and Shorts shelves, and turns off autoplay. A Short that you select inside YouTube opens in the normal video player. A direct link to a Short does the same in Firefox, but goes to Subscriptions in Chrome.
 
-## Build
+LinkedIn support is in the code but hidden in the popup, because it doesn't work yet. See [issue 1](https://github.com/altock/IntentionalBrowsing/issues/1).
+
+## Settings
+
+Select the extension icon to open the popup. You can:
+
+- Turn all blocking on or off, or turn it on or off for one site.
+- Choose where blocked visits to a site go, such as the block page, your messages, or your subscriptions.
+- On X, open the **Following** tab, or a list that you choose, instead of the home feed.
+
+To send blocked visits to a page of your own:
+
+1. In the site's **Redirect to** menu, select **Alternative page**.
+2. Enter a full `https://` or `http://` address.
+3. Select **Save page**.
+
+Each site can have its own page. The page can't be a blocked feed. Until you save an address, the extension shows the block page.
+
+## Develop
+
+You need Node.js 20 or later.
 
 ```bash
-npm install
-npm run build        # Build both Chrome and Firefox
-npm run build:watch  # Watch mode
+npm ci
+npm run build        # Build both browsers into dist/
+npm run build:watch  # Rebuild scripts when a source file changes
 ```
 
-Output:
-- `dist/chrome/` — Manifest V3 (Chrome, Edge)
-- `dist/firefox/` — Manifest V2 (Firefox)
+- `dist/chrome/`: Manifest V3, for Chrome and Edge
+- `dist/firefox/`: Manifest V2, for Firefox 147 or later
 
-## Test
+### Load a local build
+
+In Chrome:
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Turn off the store version, so that only one copy runs.
+3. Select **Load unpacked**, and then select `dist/chrome`.
+
+After you rebuild, select the reload icon on the extension's card, and then reload any open tabs.
+
+In Firefox, open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, and then select `dist/firefox/manifest.json`. Firefox removes it when you quit.
+
+### Test
 
 ```bash
-npm test             # Unit and integration tests (Vitest)
-npm run test:e2e     # E2E tests (Playwright); run npm run build first
-npm run lint         # ESLint
+npm test                  # Unit and integration tests
+npm run lint              # ESLint
+npm run test:e2e          # Chrome browser tests; build first
+npm run test:e2e:firefox  # Firefox browser tests; build first
 ```
+
+Before you run browser tests for the first time, run `npx playwright install chromium firefox`.
 
 ## How it works
 
-**Hard blocks**: Navigation-level blocking via `declarativeNetRequest` (Chrome) or `webNavigation` (Firefox). Redirects to a blocked page or safe destination (e.g., YouTube → Subscriptions).
+- **Whole pages** are blocked before they load. Chrome uses `declarativeNetRequest` rules, and Firefox uses `webRequest`.
+- **Parts of a page**, such as the YouTube home feed, are hidden by a content script.
+- **In-page navigation**, when a site changes the address without loading a page, is caught by the Navigation API in Chrome and `webNavigation` in Firefox.
 
-**Soft blocks**: DOM hiding via content scripts with MutationObserver for dynamic content.
-
-**SPA detection**: Content scripts use the Navigation API to catch in-app route changes in Chrome. Firefox uses `webNavigation`.
+For the code layout, see [AGENTS.md](AGENTS.md). For the story behind the project, see [sam.md](sam.md).
 
 ## Privacy
 
-No data collection. No analytics. Everything stays local. See [Privacy Policy](https://altock.github.io/IntentionalBrowsing/privacy.html).
+The extension collects no data and has no analytics. Everything stays on your device. See the [privacy policy](https://altock.github.io/IntentionalBrowsing/privacy.html).
 
 ## License
 
-MIT
+[MIT](LICENSE)

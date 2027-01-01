@@ -5,3 +5,9 @@ coverage/
 .DS_Store
 .env
 .env.local
+
+# Release packages
+*.zip
+
+# Local Claude Code files
+.claude/
