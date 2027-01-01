@@ -228,19 +228,14 @@ describe('Router', () => {
   });
 
   describe('redirect', () => {
-    it('should redirect to a new URL', () => {
+    it('should replace the current history entry', () => {
       router.init();
-
-      // Mock location.href setter
-      const hrefSetter = vi.fn();
-      Object.defineProperty(window.location, 'href', {
-        set: hrefSetter,
-        get: () => 'https://twitter.com/home',
-      });
+      const replace = vi.fn();
+      Object.defineProperty(window.location, 'replace', { value: replace, configurable: true });
 
       router.redirect('/messages');
 
-      expect(hrefSetter).toHaveBeenCalledWith('/messages');
+      expect(replace).toHaveBeenCalledWith('/messages');
     });
   });
 });

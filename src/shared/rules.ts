@@ -4,16 +4,17 @@ import { PLATFORM_RULES, DEFAULT_STORAGE } from './config.js';
 declare const browser: typeof chrome | undefined;
 
 /**
- * Match a URL path against a pattern
+ * Match a URL path against a pattern, ignoring letter case
  * Supports:
  * - Exact matches: /home
  * - Single segment wildcards: /user/* matches /user/john but not /user/john/posts
+ * - Segment prefixes: /@* matches /@john but not /john
  * - Multi-segment wildcards: /explore/** matches /explore, /explore/tabs, /explore/tabs/for-you
  */
 export function matchPattern(pattern: string, path: string): boolean {
   // Normalize paths - remove trailing slashes and extract path without query string
-  const normalizedPath = path.split('?')[0].replace(/\/+$/, '') || '/';
-  const normalizedPattern = pattern.replace(/\/+$/, '') || '/';
+  const normalizedPath = path.split('?')[0].replace(/\/+$/, '').toLowerCase() || '/';
+  const normalizedPattern = pattern.replace(/\/+$/, '').toLowerCase() || '/';
 
   // Split into segments
   const pathSegments = normalizedPath.split('/').filter(s => s !== '');
@@ -60,8 +61,12 @@ function matchSegments(pattern: string[], path: string[]): boolean {
       pi++;
       si++;
     } else {
-      // Exact match required
-      if (patternSeg !== path[si]) {
+      // A trailing * matches the rest of the segment; otherwise match exactly
+      const prefix = patternSeg.endsWith('*') ? patternSeg.slice(0, -1) : null;
+      const matches = prefix === null
+        ? patternSeg === path[si]
+        : path[si].startsWith(prefix) && path[si].length > prefix.length;
+      if (!matches) {
         return false;
       }
       pi++;
@@ -222,9 +227,18 @@ export function getBlockDecision(url: string, config: StorageSchema): BlockDecis
     return baseDecision;
   }
 
+  const openPaths = rules.openPaths?.[platformConfig.redirectTarget] ?? [];
+  if (openPaths.some((pattern) => matchPattern(pattern, pathname))) {
+    return {
+      shouldBlock: false,
+      mode: 'allow',
+      reason: `Needed by redirect '${platformConfig.redirectTarget}'`,
+    };
+  }
+
   // Find the matching pattern to determine which hard block setting applies
   for (const pattern of rules.patterns) {
-    if (matchPattern(pattern.pattern, pathname) && pattern.mode === 'hard') {
+    if (matchPattern(pattern.pattern, pathname) && pattern.mode !== 'allow') {
       // Determine which hard block setting this corresponds to
       const blockSetting = getHardBlockSetting(platformId, pathname);
       if (blockSetting && platformConfig.hardBlocks[blockSetting] === false) {
@@ -278,7 +292,7 @@ export function getBlockDecision(url: string, config: StorageSchema): BlockDecis
  * Map a pathname to its corresponding hard block setting name
  */
 export function getHardBlockSetting(platformId: PlatformId, pathname: string): string | null {
-  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase() || '/';
 
   switch (platformId) {
     case 'twitter':
@@ -320,6 +334,9 @@ export function getHardBlockSetting(platformId: PlatformId, pathname: string): s
       break;
 
     case 'instagram':
+      if (normalizedPath === '/') {
+        return 'home';
+      }
       if (normalizedPath.startsWith('/explore')) {
         return 'explore';
       }

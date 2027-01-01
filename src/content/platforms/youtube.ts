@@ -173,8 +173,8 @@ class YouTubeContentScript extends PlatformContentScript {
       return; // Already added
     }
 
-    const container = document.querySelector('#contents.ytd-rich-grid-renderer')?.parentElement;
-    if (!container) return;
+    const feed = document.querySelector(YOUTUBE_SELECTORS.homeFeed.primary);
+    if (!feed) return;
 
     const message = document.createElement('div');
     message.id = containerId;
@@ -189,7 +189,8 @@ class YouTubeContentScript extends PlatformContentScript {
       <p><a href="/feed/subscriptions" style="color: var(--yt-spec-call-to-action, #065fd4);">Go to Subscriptions</a></p>
     `;
 
-    container.prepend(message);
+    // Beside the feed, because anything inside it is hidden too.
+    feed.before(message);
   }
 
   /**

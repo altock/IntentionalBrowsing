@@ -5,6 +5,7 @@
 import { Router, getRouter } from './router.js';
 import type { BlockDecision, ExtensionMessage, ExtensionResponse, PlatformId, SelectorConfig, StorageSchema } from '../shared/types.js';
 import { havePlatformSettingsChanged } from '../shared/platform-settings.js';
+import { buildRedirectUrl } from '../shared/rules.js';
 
 /**
  * Send a message to the background script
@@ -157,37 +158,39 @@ export abstract class PlatformContentScript {
     // Initialize router
     this.router.init();
 
-    // Check current URL
-    const decision = await checkCurrentUrl();
+    // In-page navigation makes no request, so request rules never see it.
+    // Listen before the first check, or a click made during that check is missed.
+    this.router.onLocationChange(() => void this.applyCurrentDecision());
 
-    if (decision.shouldBlock && /^https?:\/\//.test(decision.redirectUrl ?? '')) {
-      this.router.redirect(decision.redirectUrl!);
-      return;
-    }
-
-    if (decision.shouldBlock) {
-      if (decision.mode === 'soft') {
-        // Apply soft blocks
-        this.applySoftBlocks();
-      }
-      // Hard blocks are handled by background script
-    }
-
-    // Listen for SPA navigation to re-apply soft blocks
-    // (hard blocks handled by background via webNavigation API)
-    this.router.onLocationChange(async () => {
-      const newDecision = await checkCurrentUrl();
-      if (newDecision.shouldBlock && /^https?:\/\//.test(newDecision.redirectUrl ?? '')) {
-        this.router.redirect(newDecision.redirectUrl!);
-        return;
-      }
-      if (newDecision.shouldBlock && newDecision.mode === 'soft') {
-        this.applySoftBlocks();
-      }
-    });
+    // Request rules also miss pages that a site's own service worker serves,
+    // and pages that load before the background script is ready.
+    if (await this.applyCurrentDecision(true)) return;
 
     // Set up continuous soft blocking with MutationObserver
     this.setupObserver();
+  }
+
+  /**
+   * Check the current address and apply its block. Returns whether a redirect started.
+   */
+  private async applyCurrentDecision(isPageLoad = false): Promise<boolean> {
+    const url = window.location.href;
+    const decision = await checkCurrentUrl();
+    if (window.location.href !== url) return false; // A later navigation has its own check.
+    if (this.redirectHardBlock(decision, isPageLoad)) return true;
+    if (decision.shouldBlock && decision.mode === 'soft') this.applySoftBlocks();
+    return false;
+  }
+
+  /**
+   * Leave a hard-blocked page. Returns whether a redirect started.
+   */
+  private redirectHardBlock(decision: BlockDecision, isPageLoad: boolean): boolean {
+    if (!decision.shouldBlock || decision.mode !== 'hard' || !decision.redirectUrl) return false;
+    // The Firefox (MV2) background already redirects in-page navigation.
+    if (!isPageLoad && chrome.runtime.getManifest().manifest_version !== 3) return false;
+    this.router.redirect(buildRedirectUrl(window.location.href, decision.redirectUrl));
+    return true;
   }
 
   /**

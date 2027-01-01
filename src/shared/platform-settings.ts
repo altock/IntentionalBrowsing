@@ -36,7 +36,8 @@ export function shouldApplyYouTubeContentBlocking(config?: StorageSchema | null)
  */
 export function shouldSoftBlockYouTubeHomepage(config?: StorageSchema | null): boolean {
   return shouldApplyYouTubeContentBlocking(config) &&
-    config?.platforms.youtube.redirectTarget === 'feed-block';
+    config?.platforms.youtube.redirectTarget === 'feed-block' &&
+    config.platforms.youtube.hardBlocks.home !== false;
 }
 
 /**

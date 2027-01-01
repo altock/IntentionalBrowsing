@@ -1,7 +1,7 @@
 /**
  * TikTok Content Script
  *
- * TikTok is blocked entirely by default (nuclear option).
+ * TikTok feeds are hard blocked. Direct links to profiles and videos stay open.
  * This handles SPA navigation detection.
  */
 
@@ -13,7 +13,7 @@ class TikTokContentScript extends PlatformContentScript {
   }
 
   protected applySoftBlocks(): void {
-    // TikTok is hard blocked entirely
+    // TikTok has hard blocks only
   }
 
   protected setupObserver(): void {

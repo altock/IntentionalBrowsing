@@ -14,7 +14,7 @@ A browser extension that blocks algorithmic feeds while preserving the features 
 | Instagram | Feed, Explore, Reels | DMs, profiles, individual posts |
 | Facebook | Feed, Watch, Reels | Messages, groups, events, marketplace |
 | LinkedIn | Feed | Messages, jobs, profiles |
-| TikTok | Everything | — |
+| TikTok | For You, Following, Explore, and other feeds | Direct links to profiles, videos, and photos |
 
 ## Install
 
@@ -54,7 +54,7 @@ npm run test:e2e     # E2E tests (Playwright)
 
 **Soft blocks**: DOM hiding via content scripts with MutationObserver for dynamic content.
 
-**SPA detection**: Content scripts patch `history.pushState`/`replaceState` to catch in-app route changes.
+**SPA detection**: Content scripts use the Navigation API to catch in-app route changes in Chrome. Firefox uses `webNavigation`.
 
 ## Privacy
 

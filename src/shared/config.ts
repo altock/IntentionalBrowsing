@@ -116,7 +116,7 @@ export const LINKEDIN_DEFAULT: PlatformConfig = {
 export const TIKTOK_DEFAULT: PlatformConfig = {
   enabled: true,
   hardBlocks: {
-    all: true, // Block entire site by default
+    all: true, // Block everything except direct links and sign-in
   },
   softBlocks: {},
   redirectTarget: 'blocked',
@@ -305,9 +305,16 @@ export const LINKEDIN_RULES: PlatformRules = {
 export const TIKTOK_RULES: PlatformRules = {
   hosts: ['tiktok.com', 'www.tiktok.com'],
   patterns: [
-    { pattern: '/**', mode: 'hard', redirect: 'blocked', description: 'All pages blocked' },
+    { pattern: '/@*/**', mode: 'allow', description: 'Profiles, videos, and photos' },
+    { pattern: '/t/*', mode: 'allow', description: 'Short share links' },
+    { pattern: '/login/**', mode: 'allow', description: 'Sign-in' },
+    { pattern: '/**', mode: 'hard', redirect: 'blocked', description: 'Everything else' },
   ],
   defaultRedirect: 'blocked',
+  // Without these, the Messages option would redirect to a blocked page forever.
+  openPaths: {
+    '/inbox': ['/inbox/**', '/messages/**'],
+  },
 };
 
 /**

@@ -114,16 +114,6 @@ function isBlockedExtensionPage(url: string, extensionId: string): boolean {
   }
 }
 
-function isTwitterOrXPage(url: string): boolean {
-  try {
-    const host = new URL(url).hostname;
-    return host === 'twitter.com' || host.endsWith('.twitter.com') ||
-      host === 'x.com' || host.endsWith('.x.com');
-  } catch {
-    return false;
-  }
-}
-
 test.describe('Intentional Browsing Extension', () => {
   let context: BrowserContext;
   let extensionId: string;
@@ -176,58 +166,6 @@ test.describe('Intentional Browsing Extension', () => {
     // Verify we were redirected to the extension's blocked page.
     const url = page.url();
     expect(isBlockedExtensionPage(url, extensionId)).toBe(true);
-
-    await page.close();
-  });
-
-  test('twitter.com/explore remains allowed', async () => {
-    const page = await context.newPage();
-
-    // Explore is intentionally allowed by the extension rules.
-    await safeNavigate(page, 'https://twitter.com/explore');
-
-    // Wait for potential redirect
-    await page.waitForTimeout(3000);
-
-    // Twitter may ask for login, but the extension must not block this route.
-    const url = page.url();
-    expect(isTwitterOrXPage(url)).toBe(true);
-    expect(isBlockedExtensionPage(url, extensionId)).toBe(false);
-
-    await page.close();
-  });
-
-  test('twitter.com/messages is allowed without redirect', async () => {
-    const page = await context.newPage();
-
-    // Navigate to twitter.com/messages (allowed by extension rules)
-    await safeNavigate(page, 'https://twitter.com/messages');
-
-    // Wait to ensure no redirect happens
-    await page.waitForTimeout(3000);
-
-    // Verify the extension did not redirect this allowed route to its blocked page.
-    const url = page.url();
-    expect(isTwitterOrXPage(url)).toBe(true);
-    expect(isBlockedExtensionPage(url, extensionId)).toBe(false);
-
-    await page.close();
-  });
-
-  test('twitter.com/username profile pages are allowed', async () => {
-    const page = await context.newPage();
-
-    // Navigate to a profile page (allowed by extension rules)
-    // Using a known public account
-    await safeNavigate(page, 'https://twitter.com/elonmusk');
-
-    // Wait to ensure no redirect happens
-    await page.waitForTimeout(3000);
-
-    // Verify we stayed on the profile page (or were redirected to x.com equivalent)
-    // Profile pages should NOT be redirected to /messages
-    const url = page.url();
-    expect(url).toMatch(/(?:twitter|x)\.com\/elonmusk/i);
 
     await page.close();
   });
@@ -477,6 +415,195 @@ test.describe('Intentional Browsing Extension', () => {
       await context.unroute('https://www.youtube.com/**', sourceFixture);
       await context.unroute('https://www.reddit.com/**', sourceFixture);
     }
+  });
+
+  test.describe('blocking on fixture pages', () => {
+    // Stand-in pages, so these tests never depend on the live sites.
+    const siteHosts = /^https:\/\/(?:www\.)?(?:twitter|x|reddit|youtube|instagram|facebook|tiktok)\.com\//;
+    const siteFixture = (route: import('@playwright/test').Route) => route.fulfill({
+      contentType: 'text/html', body: '<!doctype html><title>Site</title><h1>Site page</h1>',
+    });
+    const blockedPage = () => `chrome-extension://${extensionId}/ui/blocked.html`;
+    const withoutQuery = (url: string) => url.split('?')[0];
+    let popup: Page;
+    let originalConfig: unknown;
+
+    async function configure(platformId: string, settings: object): Promise<void> {
+      await popup.evaluate(async ({ platformId, settings }) => {
+        const config = (await chrome.runtime.sendMessage({ type: 'GET_CONFIG' })).data;
+        Object.assign(config.platforms[platformId], settings);
+        const response = await chrome.runtime.sendMessage({ type: 'SET_CONFIG', payload: config });
+        if (!response.success) throw new Error(response.error);
+      }, { platformId, settings });
+    }
+
+    async function visit(url: string): Promise<string> {
+      const page = await context.newPage();
+      try {
+        await page.goto(url).catch(error => {
+          if (!/ERR_ABORTED|interrupted/.test(String(error))) throw error;
+        });
+        await page.waitForLoadState();
+        return withoutQuery(page.url());
+      } finally {
+        await page.close();
+      }
+    }
+
+    test.beforeEach(async () => {
+      expect(extensionId).toBeTruthy();
+      await context.route(siteHosts, siteFixture);
+      popup = await context.newPage();
+      await popup.goto(`chrome-extension://${extensionId}/ui/popup.html`);
+      originalConfig = await popup.evaluate(async () =>
+        (await chrome.runtime.sendMessage({ type: 'GET_CONFIG' })).data);
+    });
+
+    test.afterEach(async () => {
+      await popup.evaluate(async config => {
+        const response = await chrome.runtime.sendMessage({ type: 'SET_CONFIG', payload: config });
+        if (!response.success) throw new Error(response.error);
+      }, originalConfig);
+      await popup.close();
+      await context.unroute(siteHosts, siteFixture);
+    });
+
+    // The site's own script changes the address, so no new page request is made.
+    for (const [start, feed, destination] of [
+      ['https://x.com/messages', '/home', 'blocked'],
+      ['https://www.reddit.com/r/test/', '/r/popular/', 'blocked'],
+      ['https://www.reddit.com/r/test/', '/', 'blocked'],
+      ['https://www.reddit.com/r/test/', '/r/Popular/', 'blocked'],
+      ['https://www.instagram.com/direct/inbox/', '/explore/', 'https://www.instagram.com/direct/inbox/'],
+      ['https://www.instagram.com/p/abc/', '/', 'https://www.instagram.com/direct/inbox/'],
+      ['https://www.youtube.com/watch?v=first', '/shorts/abc', 'https://www.youtube.com/watch'],
+      ['https://www.youtube.com/watch?v=first', '/feed/trending', 'https://www.youtube.com/feed/subscriptions'],
+    ]) {
+      test(`in-page navigation from ${start} to ${feed} is blocked`, async () => {
+        const page = await context.newPage();
+        try {
+          await page.goto(start);
+          await page.evaluate(path => history.pushState({}, '', path), feed);
+          await expect.poll(() => withoutQuery(page.url()))
+            .toBe(destination === 'blocked' ? blockedPage() : destination);
+        } finally {
+          await page.close();
+        }
+      });
+    }
+
+    test('Back returns to the page before a blocked in-page navigation', async () => {
+      const page = await context.newPage();
+      try {
+        await page.goto('https://x.com/messages');
+        await page.evaluate(() => history.pushState({}, '', '/home'));
+        await expect.poll(() => withoutQuery(page.url())).toBe(blockedPage());
+        await page.goBack();
+        await expect(page).toHaveURL('https://x.com/messages');
+      } finally {
+        await page.close();
+      }
+    });
+
+    test('in-page navigation is left alone on allowed pages and disabled sites', async () => {
+      const page = await context.newPage();
+      try {
+        await page.goto('https://x.com/messages');
+        await page.evaluate(() => history.pushState({}, '', '/notifications'));
+        await page.waitForTimeout(500);
+        expect(page.url()).toBe('https://x.com/notifications');
+
+        await configure('reddit', { enabled: false });
+        await page.goto('https://www.reddit.com/r/test/');
+        await page.evaluate(() => history.pushState({}, '', '/r/popular/'));
+        await page.waitForTimeout(500);
+        expect(page.url()).toBe('https://www.reddit.com/r/popular/');
+      } finally {
+        await page.close();
+      }
+    });
+
+    for (const [platformId, url] of [
+      ['instagram', 'https://www.instagram.com/explore/'],
+      ['instagram', 'https://www.instagram.com/reels/abc/'],
+      ['facebook', 'https://www.facebook.com/watch'],
+      ['facebook', 'https://www.facebook.com/reels/'],
+      ['youtube', 'https://www.youtube.com/shorts/abc'],
+      ['youtube', 'https://www.youtube.com/feed/trending'],
+    ]) {
+      test(`Block page is used for ${url}`, async () => {
+        await configure(platformId, { enabled: true, redirectTarget: 'blocked' });
+        expect(await visit(url)).toBe(blockedPage());
+      });
+    }
+
+    for (const [url, destination] of [
+      ['https://www.tiktok.com/', 'blocked'],
+      ['https://www.tiktok.com/foryou', 'blocked'],
+      ['https://www.tiktok.com/following', 'blocked'],
+      ['https://www.tiktok.com/tag/cats', 'blocked'],
+      ['https://www.youtube.com/feed/trending', 'https://www.youtube.com/feed/subscriptions'],
+      ['https://www.youtube.com/feed/explore', 'https://www.youtube.com/feed/subscriptions'],
+    ]) {
+      test(`default settings block ${url}`, async () => {
+        expect(await visit(url)).toBe(destination === 'blocked' ? blockedPage() : destination);
+      });
+    }
+
+    for (const redirectTarget of ['blocked', '/inbox', 'custom']) {
+      test(`TikTok direct links open with the ${redirectTarget} option`, async () => {
+        await configure('tiktok', {
+          enabled: true, redirectTarget, customSettings: { alternativeUrl: 'https://example.com/read' },
+        });
+        for (const path of ['/@someone', '/@someone/video/1', '/@someone/photo/1', '/t/ZTabc123/']) {
+          const url = `https://www.tiktok.com${path}`;
+          expect(await visit(url)).toBe(url);
+        }
+      });
+    }
+
+    test('leaving a TikTok video for the feed in-page is blocked', async () => {
+      const page = await context.newPage();
+      try {
+        await page.goto('https://www.tiktok.com/@someone/video/1');
+        await page.evaluate(() => history.pushState({}, '', '/foryou'));
+        await expect.poll(() => withoutQuery(page.url())).toBe(blockedPage());
+      } finally {
+        await page.close();
+      }
+    });
+
+    test('YouTube home shows the message that replaces the feed', async () => {
+      const page = await context.newPage();
+      const home = (route: import('@playwright/test').Route) => route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><main><ytd-rich-grid-renderer><div id="contents" class="ytd-rich-grid-renderer">Feed</div></ytd-rich-grid-renderer></main>',
+      });
+      await context.route('https://www.youtube.com/', home);
+      try {
+        await page.goto('https://www.youtube.com/');
+        await expect(page.locator('ytd-rich-grid-renderer')).toBeHidden();
+        await expect(page.getByText('Homepage recommendations hidden.')).toBeVisible();
+      } finally {
+        await page.close();
+        await context.unroute('https://www.youtube.com/', home);
+      }
+    });
+
+    for (const path of ['/explore', '/messages', '/someone', '/someone/status/1']) {
+      test(`twitter.com${path} stays open`, async () => {
+        const url = `https://twitter.com${path}`;
+        expect(await visit(url)).toBe(url);
+      });
+    }
+
+    test('the TikTok Messages option reaches messages and sign-in but blocks the rest', async () => {
+      await configure('tiktok', { enabled: true, redirectTarget: '/inbox' });
+      expect(await visit('https://www.tiktok.com/foryou')).toBe('https://www.tiktok.com/inbox');
+      for (const allowed of ['https://www.tiktok.com/inbox', 'https://www.tiktok.com/messages', 'https://www.tiktok.com/login/phone']) {
+        expect(await visit(allowed)).toBe(allowed);
+      }
+    });
   });
 
 });

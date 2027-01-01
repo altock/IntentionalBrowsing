@@ -2,10 +2,8 @@
  * Twitter/X Content Script
  *
  * Handles:
- * - Blocking home/feed pages based on user settings
  * - Auto-clicking "Following" tab when that option is selected
- * - Redirecting to messages when that option is selected
- * - SPA navigation detection
+ * - Opening a chosen list instead, when one is set
  */
 
 import { PlatformContentScript, sendMessage } from '../base.js';
@@ -36,7 +34,7 @@ class TwitterContentScript extends PlatformContentScript {
 
   private async handleRedirect(): Promise<void> {
     // Only on home page
-    const path = window.location.pathname;
+    const path = window.location.pathname.toLowerCase();
     if (path !== '/' && path !== '/home') {
       return;
     }
@@ -56,10 +54,6 @@ class TwitterContentScript extends PlatformContentScript {
     this.hasHandledRedirect = true;
 
     switch (twitterConfig.redirectTarget) {
-      case 'blocked':
-        // Redirect to blocked page
-        window.location.href = chrome.runtime.getURL('/ui/blocked.html');
-        break;
       case 'following-tab':
         {
           const customSettings = twitterConfig.customSettings as TwitterCustomSettings | undefined;
@@ -71,10 +65,6 @@ class TwitterContentScript extends PlatformContentScript {
         }
         // Auto-click Following tab
         this.waitForAndClickFollowingTab();
-        break;
-      case '/i/chat':
-        // Redirect to messages
-        window.location.href = 'https://x.com/messages';
         break;
     }
   }

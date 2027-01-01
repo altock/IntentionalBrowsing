@@ -6,6 +6,7 @@ import {
   getBlockDecision,
 } from '../../src/shared/rules.js';
 import { DEFAULT_STORAGE } from '../../src/shared/config.js';
+import type { StorageSchema } from '../../src/shared/types.js';
 
 describe('matchPattern', () => {
   describe('exact matches', () => {
@@ -38,6 +39,13 @@ describe('matchPattern', () => {
       expect(matchPattern('/*', '/anything')).toBe(true);
       expect(matchPattern('/prefix/*', '/prefix/value')).toBe(true);
       expect(matchPattern('/*/suffix', '/value/suffix')).toBe(true);
+    });
+
+    it('should match a segment by its prefix', () => {
+      expect(matchPattern('/@*', '/@user')).toBe(true);
+      expect(matchPattern('/@*/**', '/@user/video/1')).toBe(true);
+      expect(matchPattern('/@*', '/user')).toBe(false);
+      expect(matchPattern('/@*', '/@')).toBe(false);
     });
   });
 
@@ -302,11 +310,41 @@ describe('checkUrl', () => {
     });
   });
 
-  describe('TikTok (nuclear option)', () => {
-    it('should block everything', () => {
-      expect(checkUrl('https://tiktok.com/').shouldBlock).toBe(true);
-      expect(checkUrl('https://www.tiktok.com/@user').shouldBlock).toBe(true);
-      expect(checkUrl('https://tiktok.com/foryou').shouldBlock).toBe(true);
+  describe('TikTok', () => {
+    it('should block feeds and anything unknown', () => {
+      for (const path of ['/', '/foryou', '/following', '/explore', '/live', '/tag/cats', '/@', '/user/@someone']) {
+        expect(checkUrl(`https://www.tiktok.com${path}`).shouldBlock, path).toBe(true);
+      }
+    });
+
+    it('should allow direct links and sign-in', () => {
+      for (const path of ['/@user', '/@user/', '/@user/video/123?lang=en', '/@user/photo/123', '/@user/live', '/t/ZTabc123/', '/login', '/login/phone']) {
+        expect(checkUrl(`https://www.tiktok.com${path}`).shouldBlock, path).toBe(false);
+      }
+    });
+  });
+
+  describe('TikTok Messages option', () => {
+    const withMessages = () => {
+      const config: StorageSchema = JSON.parse(JSON.stringify(DEFAULT_STORAGE));
+      config.platforms.tiktok.redirectTarget = '/inbox';
+      return config;
+    };
+
+    it('should not block the pages it redirects to', () => {
+      for (const path of ['/inbox', '/messages', '/login', '/login/phone']) {
+        expect(getBlockDecision(`https://www.tiktok.com${path}`, withMessages()).shouldBlock).toBe(false);
+      }
+    });
+
+    it('should keep blocking everything else', () => {
+      for (const path of ['/', '/foryou', '/inboxes']) {
+        expect(getBlockDecision(`https://www.tiktok.com${path}`, withMessages()).redirectUrl).toBe('/inbox');
+      }
+    });
+
+    it('should block those pages when Block page is chosen', () => {
+      expect(getBlockDecision('https://www.tiktok.com/inbox', DEFAULT_STORAGE).shouldBlock).toBe(true);
     });
   });
 
@@ -348,6 +386,26 @@ describe('getBlockDecision', () => {
     expect(result.shouldBlock).toBe(true);
     expect(result.mode).toBe('hard');
     expect(result.redirectUrl).toBe('blocked');
+  });
+
+  it('should ignore letter case in feed addresses', () => {
+    for (const url of ['https://x.com/Home', 'https://www.reddit.com/r/Popular/', 'https://www.reddit.com/r/All/', 'https://www.youtube.com/Shorts/aBc']) {
+      expect(getBlockDecision(url, DEFAULT_STORAGE).shouldBlock, url).toBe(true);
+    }
+    const config: StorageSchema = JSON.parse(JSON.stringify(DEFAULT_STORAGE));
+    config.platforms.reddit.hardBlocks.popular = false;
+    expect(getBlockDecision('https://www.reddit.com/r/Popular/', config).shouldBlock).toBe(false);
+  });
+
+  it('should allow the Instagram and YouTube home pages when their home block is off', () => {
+    const config: StorageSchema = JSON.parse(JSON.stringify(DEFAULT_STORAGE));
+    config.platforms.instagram.hardBlocks.home = false;
+    config.platforms.youtube.hardBlocks.home = false;
+    config.platforms.youtube.redirectTarget = 'blocked';
+    expect(getBlockDecision('https://www.instagram.com/', config).shouldBlock).toBe(false);
+    expect(getBlockDecision('https://www.youtube.com/', config).shouldBlock).toBe(false);
+    expect(getBlockDecision('https://www.instagram.com/explore/', config).shouldBlock).toBe(true);
+    expect(getBlockDecision('https://www.youtube.com/shorts/abc', config).shouldBlock).toBe(true);
   });
 
   it('should respect hard block settings', () => {

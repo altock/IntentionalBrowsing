@@ -16,6 +16,15 @@ const api = typeof browser !== 'undefined' ? browser : chrome;
 
 let cachedConfig: StorageSchema | null = null;
 
+// Requests can arrive before settings load, so listeners wait for this.
+const configReady = Storage.load()
+  .then((config) => {
+    cachedConfig ??= config;
+  })
+  .catch((error) => {
+    console.error('[IntentionalBrowsing] Failed to load settings:', error);
+  });
+
 const PLATFORM_URL_PATTERNS = [
   '*://twitter.com/*',
   '*://www.twitter.com/*',
@@ -46,9 +55,10 @@ const PLATFORM_URL_PATTERNS = [
  */
 async function init(): Promise<void> {
   console.log('[IntentionalBrowsing] Initializing (MV2)...');
-  cachedConfig = await Storage.load();
+  // Register before waiting, so that Firefox holds early requests for this script.
   setupNavigationListeners();
-  console.log('[IntentionalBrowsing] Initialized:', cachedConfig.globalEnabled ? 'enabled' : 'disabled');
+  await configReady;
+  console.log('[IntentionalBrowsing] Initialized:', cachedConfig?.globalEnabled ? 'enabled' : 'disabled');
 }
 
 /**
@@ -83,6 +93,7 @@ function recordBlock(): void {
  * Handle a single-page application navigation after the initial request.
  */
 async function handleHistoryNavigation(tabId: number, url: string): Promise<void> {
+  await configReady;
   const redirectUrl = getHardBlockRedirect(url);
   if (!redirectUrl) {
     return;
@@ -90,7 +101,23 @@ async function handleHistoryNavigation(tabId: number, url: string): Promise<void
 
   console.log('[IntentionalBrowsing] Blocking:', url, '→', redirectUrl);
   recordBlock();
-  await api.tabs.update(tabId, { url: redirectUrl });
+  // Firefox-only option: replace the feed's history entry so Back skips it.
+  const update: chrome.tabs.UpdateProperties & { loadReplace: boolean } = { url: redirectUrl, loadReplace: true };
+  await api.tabs.update(tabId, update);
+}
+
+/**
+ * Redirect a blocked page request, or let it continue.
+ */
+function redirectRequest(url: string): chrome.webRequest.BlockingResponse | undefined {
+  const redirectUrl = getHardBlockRedirect(url);
+  if (!redirectUrl) {
+    return;
+  }
+
+  console.log('[IntentionalBrowsing] Blocking:', url, '→', redirectUrl);
+  recordBlock();
+  return { redirectUrl };
 }
 
 /**
@@ -113,16 +140,13 @@ function setupNavigationListeners(): void {
     ]
   });
 
-  api.webRequest.onBeforeRequest.addListener((details) => {
-    const redirectUrl = getHardBlockRedirect(details.url);
-    if (!redirectUrl) {
-      return;
-    }
+  // Firefox also accepts a promise here, which the Chrome types do not know.
+  const onBeforeRequest = (details: chrome.webRequest.WebRequestBodyDetails) =>
+    cachedConfig ? redirectRequest(details.url) : configReady.then(() => redirectRequest(details.url));
 
-    console.log('[IntentionalBrowsing] Blocking:', details.url, '→', redirectUrl);
-    recordBlock();
-    return { redirectUrl };
-  }, {
+  api.webRequest.onBeforeRequest.addListener(onBeforeRequest as (
+    details: chrome.webRequest.WebRequestBodyDetails
+  ) => chrome.webRequest.BlockingResponse | undefined, {
     urls: PLATFORM_URL_PATTERNS,
     types: ['main_frame'],
   }, ['blocking']);

@@ -137,6 +137,8 @@ export interface PlatformRules {
   patterns: UrlPattern[];
   /** Default redirect target */
   defaultRedirect: string;
+  /** Paths to leave open when the user picks this redirect target */
+  openPaths?: Record<string, string[]>;
 }
 
 /**

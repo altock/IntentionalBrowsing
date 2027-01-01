@@ -31,6 +31,7 @@ for (const browser of ['chrome', 'firefox'] as const) {
         declarativeNetRequest: {
           RuleActionType: { REDIRECT: 'redirect', ALLOW: 'allow' }, ResourceType: { MAIN_FRAME: 'main_frame' },
           updateEnabledRulesets: async () => {},
+          getDynamicRules: async () => dynamicRules,
           updateDynamicRules: async ({ addRules }: { addRules: any[] }) => { dynamicRules = addRules; },
         },
         webRequest: { onBeforeRequest: { addListener: (handler: typeof beforeRequest) => { beforeRequest = handler; } } },
@@ -63,7 +64,7 @@ for (const browser of ['chrome', 'firefox'] as const) {
         ['twitter', 'https://x.com/home', 'https://x.com/messages'],
         ['reddit', 'https://www.reddit.com/r/popular/', 'https://www.reddit.com/r/science/'],
         ['youtube', 'https://www.youtube.com/', 'https://www.youtube.com/watch?v=abc'],
-        ['tiktok', 'https://www.tiktok.com/@someone/video/123', null],
+        ['tiktok', 'https://www.tiktok.com/foryou', 'https://www.tiktok.com/login'],
       ]) {
         const destination = 'https://example.com/read?topic=science#today';
         await update(platformId!, 'platform-redirect-target', { redirectTarget: 'custom' });
@@ -74,7 +75,12 @@ for (const browser of ['chrome', 'firefox'] as const) {
         if (browser === 'chrome') {
           const matches = dynamicRules.filter(rule => new RegExp(rule.condition.regexFilter).test(blocked!));
           expect(matches.some(rule => rule.priority === 2 && rule.action.redirect.url === destination)).toBe(true);
-          if (allowed) expect(dynamicRules.some(rule => new RegExp(rule.condition.regexFilter).test(allowed))).toBe(false);
+          if (allowed) {
+            // Chrome applies the matching rule with the highest priority.
+            const winner = dynamicRules.filter(rule => new RegExp(rule.condition.regexFilter).test(allowed))
+              .sort((a, b) => b.priority - a.priority)[0];
+            expect(winner?.action.type ?? 'allow').toBe('allow');
+          }
         } else {
           expect(beforeRequest!({ url: blocked! })?.redirectUrl).toBe(destination);
         }
@@ -91,6 +97,8 @@ for (const browser of ['chrome', 'firefox'] as const) {
         ['twitter', 'https://x.com/home', 'home'],
         ['reddit', 'https://www.reddit.com/home/nested?sort=top', 'home'],
         ['reddit', 'https://www.reddit.com/all/nested', 'all'],
+        ['instagram', 'https://www.instagram.com/', 'home'],
+        ['youtube', 'https://www.youtube.com/', 'home'],
       ]) {
         for (const enabled of [true, false, true]) {
           const config = (await message({ type: 'GET_CONFIG' })).data;

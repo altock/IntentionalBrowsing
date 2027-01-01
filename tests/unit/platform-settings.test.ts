@@ -70,6 +70,9 @@ describe('shouldSoftBlockYouTubeHomepage', () => {
 
   it('returns true only for enabled feed-block mode', () => {
     expect(shouldSoftBlockYouTubeHomepage(DEFAULT_STORAGE)).toBe(true);
+    const config = structuredClone(DEFAULT_STORAGE);
+    config.platforms.youtube.hardBlocks.home = false;
+    expect(shouldSoftBlockYouTubeHomepage(config)).toBe(false);
   });
 });
 

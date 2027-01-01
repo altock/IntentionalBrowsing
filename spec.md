@@ -135,11 +135,12 @@ Hard blocks are more robust but break SPA navigation. Soft blocks work better fo
 
 | Surface | Default | Action |
 |---------|---------|--------|
-| Entire site | BLOCK | Hard redirect to blocked page |
+| Feeds and everything else | BLOCK | Hard redirect to blocked page |
+| `/@{user}`, videos, photos, `/t/{id}` | ALLOW | Direct links |
+| `/login` | ALLOW | - |
 | `/messages` | CONFIGURABLE | Default: BLOCK |
-| `/@{user}` | CONFIGURABLE | Default: BLOCK |
 
-TikTok is basically 100% feed. Default: block everything. Option to allow profiles/DMs for power users.
+TikTok is basically 100% feed. Default: block everything except direct links. Option to allow DMs.
 
 ---
 
