@@ -47,6 +47,7 @@ Chrome and Firefox hire different doormen, but both read the same list, in `src/
 | 2027-01-01 | 0.1.2: TikTok direct links open; gaps in Chrome and Firefox blocking closed | A link from a friend isn't a feed |
 | 2027-01-01 | 0.1.3: direct links to Shorts play in Chrome; the unused block counter is gone, along with any counts it saved | Same reason, and the privacy policy says that only preferences are stored |
 | 2027-01-01 | 0.1.4: a saved alternative page can be cleared | A choice you can't undo isn't much of a choice |
+| 2027-01-01 | 0.1.5: LinkedIn is back, blocked by address and off by default; new store listings | Its old blocking hid nothing, and the listings undersold the extension |
 
 ## Lessons learned
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Intentional Browsing",
-  "version": "0.1.4",
-  "description": "Block the feed. Keep the signal. Visit on purpose.",
+  "version": "0.1.5",
+  "description": "Turns off the feeds on X, Reddit, YouTube, Instagram, Facebook, LinkedIn and TikTok. Links people send you still open.",
   "permissions": [
     "storage",
     "declarativeNetRequest"
