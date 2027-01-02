@@ -214,7 +214,6 @@ function render(config: StorageSchema): void {
           caption.textContent = 'Go here when blocked:';
           const input = document.createElement('input');
           input.type = 'url';
-          input.required = true;
           input.className = 'redirect-input';
           input.name = 'alternativeUrl';
           input.placeholder = 'https://example.com';
@@ -232,8 +231,9 @@ function render(config: StorageSchema): void {
           form.append(label, help, save);
           form.addEventListener('submit', (event) => {
             event.preventDefault();
-            const url = normalizeAlternativeUrl(input.value);
-            if (!url) {
+            // An empty field clears the saved page, and blocked visits show the block page.
+            const url = input.value.trim() ? normalizeAlternativeUrl(input.value) : '';
+            if (url === null) {
               input.setCustomValidity('Enter an http or https address that is not a blocked feed.');
               input.reportValidity();
               return;

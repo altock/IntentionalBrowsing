@@ -105,6 +105,25 @@ describe('popup config updates', () => {
     expect(sendMessage).toHaveBeenCalled();
   });
 
+  it('clears a saved alternative page when the field is saved empty', async () => {
+    let stored = cloneConfig(DEFAULT_STORAGE);
+    stored.platforms.reddit.redirectTarget = 'custom';
+    stored.platforms.reddit.customSettings = { alternativeUrl: 'https://example.com/read' };
+    await mountPopup((message) => {
+      if (message.type === 'UPDATE_CONFIG') stored = applyConfigUpdate(stored, message.payload as any);
+      return { success: true, data: cloneConfig(stored) };
+    });
+    const form = () => document.querySelector('.platform[data-platform="reddit"] form') as HTMLFormElement;
+    const input = form().querySelector('input')!;
+    expect(input.value).toBe('https://example.com/read');
+    input.value = '';
+    // requestSubmit runs the browser's own field checks, as the Save button does.
+    form().requestSubmit();
+    await vi.waitFor(() => expect(stored.platforms.reddit.customSettings?.alternativeUrl).toBe(''));
+    await vi.waitFor(() => expect(form().textContent).toContain('Until then, the block page is shown'));
+    expect(form().querySelector('input')!.value).toBe('');
+  });
+
   it('keeps the input and focus when a save confirms unrelated concurrent changes', async () => {
     const stored = cloneConfig(DEFAULT_STORAGE);
     const sendMessage = await mountPopup(() => ({ success: true, data: cloneConfig(stored) }));

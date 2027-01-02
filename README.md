@@ -40,7 +40,7 @@ To send blocked visits to a page of your own:
 2. Enter a full `https://` or `http://` address.
 3. Select **Save page**.
 
-Each site can have its own page. The page can't be a blocked feed. Until you save an address, the extension shows the block page.
+Each site can have its own page. The page can't be a blocked feed. Until you save an address, the extension shows the block page. To remove a saved page, clear the address and select **Save page** again.
 
 ## Develop
 
