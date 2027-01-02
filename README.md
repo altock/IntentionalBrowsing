@@ -20,11 +20,12 @@ To run your own build, see [Load a local build](#load-a-local-build).
 | YouTube | Home feed, Shorts tab, Trending, Explore | Subscriptions, videos, search, channels, playlists | Subscriptions; the home page stays open with its feed hidden |
 | Instagram | Home feed, Explore, Reels tab | Messages, profiles, posts, stories | Messages |
 | Facebook (off by default) | Home feed, stories, Watch, Reels | Messages, groups, events, Marketplace, profiles | Messages; the home page stays open with its feed hidden |
+| LinkedIn (off by default) | Home feed | Messages, notifications, jobs, search, profiles, company pages, posts | Messages |
 | TikTok | For You, Following, Explore, and everything else | Direct links to profiles, videos, and photos; sign-in | Block page |
 
 On YouTube, the extension also hides recommendations, end cards, and Shorts shelves, and turns off autoplay. A Short opens in the normal video player, whether you select it inside YouTube or follow a direct link. If you choose another redirect option for YouTube, direct links to Shorts go there instead.
 
-LinkedIn support is in the code but hidden in the popup, because it doesn't work yet. See [issue 1](https://github.com/altock/IntentionalBrowsing/issues/1).
+On LinkedIn, the extension blocks the whole feed page instead of hiding the feed inside it. Links to single posts still open.
 
 ## Settings
 

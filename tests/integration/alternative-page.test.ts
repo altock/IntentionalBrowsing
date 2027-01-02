@@ -65,8 +65,10 @@ for (const browser of ['chrome', 'firefox'] as const) {
         ['reddit', 'https://www.reddit.com/r/popular/', 'https://www.reddit.com/r/science/'],
         ['youtube', 'https://www.youtube.com/', 'https://www.youtube.com/watch?v=abc'],
         ['tiktok', 'https://www.tiktok.com/foryou', 'https://www.tiktok.com/login'],
+        ['linkedin', 'https://www.linkedin.com/feed/foryou/', 'https://www.linkedin.com/feed/update/urn:li:activity:123/'],
       ]) {
         const destination = 'https://example.com/read?topic=science#today';
+        await update(platformId!, 'platform-enabled', { enabled: true });
         await update(platformId!, 'platform-redirect-target', { redirectTarget: 'custom' });
         await update(platformId!, 'platform-custom-settings', { customSettings: { alternativeUrl: destination } });
         expect((await message({ type: 'GET_CONFIG' })).data.platforms[platformId!].customSettings.alternativeUrl).toBe(destination);

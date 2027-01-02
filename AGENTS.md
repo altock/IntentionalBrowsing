@@ -89,3 +89,5 @@ Each site's settings have three parts: `hardBlocks`, `softBlocks`, and `redirect
 - `PLATFORM_RULES` in `src/shared/config.ts` is the only list of blocked pages for Chrome's dynamic rules. If a redirect option points inside a blocked area, add the pages it needs to `openPaths`, or the redirect loops.
 - In Firefox, register `webRequest` listeners before any `await` and return a promise while settings load. Otherwise a feed that opens while the extension starts is never blocked. `tabs.update` needs `loadReplace: true`, or Back returns to the block page.
 - Browser tests must use stand-in pages (`context.route`), not the live sites. x.com refuses test browsers.
+- If you remove a redirect option, map its stored value to a new one in `migrateSchema`. Every install saves the defaults, so the old value is in use even where nobody picked it, and the popup would show a different option from the one that applies.
+- LinkedIn opens `/feed/` and then moves to `/feed/foryou/` inside the page (seen 2027-01-01). Block `/feed/**`, and keep `/feed/update/**` open before it in the list, because those are single posts.

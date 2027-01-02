@@ -87,6 +87,14 @@ export function migrateSchema(data: unknown): StorageSchema {
     }
   }
 
+  // Up to 0.1.4, LinkedIn was hidden in the popup and saved as 'feed-block', an
+  // option that hid nothing. Keep it off, so that an update doesn't start blocking.
+  const linkedin = result.platforms.linkedin;
+  if (linkedin.redirectTarget === 'feed-block') {
+    linkedin.enabled = false;
+    linkedin.redirectTarget = DEFAULT_STORAGE.platforms.linkedin.redirectTarget;
+  }
+
   return result;
 }
 

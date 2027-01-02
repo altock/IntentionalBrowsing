@@ -103,11 +103,8 @@ export const FACEBOOK_DEFAULT: PlatformConfig = {
 export const LINKEDIN_DEFAULT: PlatformConfig = {
   enabled: false, // Off by default
   hardBlocks: {},
-  softBlocks: {
-    feed: true,
-    peopleYouMayKnow: true,
-  },
-  redirectTarget: 'feed-block',
+  softBlocks: {},
+  redirectTarget: '/messaging/',
 };
 
 /**
@@ -278,9 +275,10 @@ export const FACEBOOK_RULES: PlatformRules = {
 export const LINKEDIN_RULES: PlatformRules = {
   hosts: ['linkedin.com', 'www.linkedin.com'],
   patterns: [
-    { pattern: '/', mode: 'soft', redirect: '/messaging/', description: 'Home feed (soft block)' },
-    { pattern: '/feed', mode: 'soft', redirect: '/messaging/', description: 'Feed (soft block)' },
-    { pattern: '/feed/**', mode: 'soft', redirect: '/messaging/', description: 'Feed pages' },
+    { pattern: '/feed/update/**', mode: 'allow', description: 'Individual posts' },
+    { pattern: '/', mode: 'hard', redirect: '/messaging/', description: 'Home feed' },
+    // LinkedIn moves /feed/ to /feed/foryou/, so block everything under it.
+    { pattern: '/feed/**', mode: 'hard', redirect: '/messaging/', description: 'Feed and its tabs' },
     { pattern: '/in/*', mode: 'allow', description: 'User profiles' },
     { pattern: '/messaging', mode: 'allow', description: 'Messages' },
     { pattern: '/messaging/**', mode: 'allow', description: 'Message threads' },
@@ -395,37 +393,12 @@ export const FACEBOOK_SELECTORS: PlatformSelectors = {
 };
 
 /**
- * LinkedIn selectors for soft blocking
- */
-export const LINKEDIN_SELECTORS: PlatformSelectors = {
-  feed: {
-    primary: 'main.scaffold-layout__main',
-    fallbacks: [
-      '.scaffold-finite-scroll__content',
-      '[data-finite-scroll-hotkey-context="FEED"]',
-      '.feed-shared-update-v2',
-      '[data-id^="urn:li:activity"]',
-    ],
-    description: 'Feed posts',
-  },
-  peopleYouMayKnow: {
-    primary: '.mn-pymk-section',
-    fallbacks: [
-      '[data-test-id="people-you-may-know"]',
-      '.feed-follows-module',
-    ],
-    description: 'People you may know suggestions',
-  },
-};
-
-/**
  * All platform selectors
  */
 export const PLATFORM_SELECTORS: Partial<Record<PlatformId, PlatformSelectors>> = {
   twitter: TWITTER_SELECTORS,
   youtube: YOUTUBE_SELECTORS,
   facebook: FACEBOOK_SELECTORS,
-  linkedin: LINKEDIN_SELECTORS,
 };
 
 /**
@@ -459,7 +432,6 @@ export const PLATFORM_REDIRECT_OPTIONS: Record<PlatformId, RedirectOption[]> = {
     { value: '/messages/', label: 'Messages' },
   ],
   linkedin: [
-    { value: 'feed-block', label: 'Feed block' },
     { value: 'blocked', label: 'Block page' },
     { value: '/messaging/', label: 'Messages' },
   ],

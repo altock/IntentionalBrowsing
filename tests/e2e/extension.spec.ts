@@ -192,7 +192,7 @@ test.describe('Intentional Browsing Extension', () => {
 
     // Verify the enabled platform controls render from stored configuration.
     const platformToggles = page.locator('.platform-toggle');
-    await expect(platformToggles).toHaveCount(6);
+    await expect(platformToggles).toHaveCount(7);
 
     // Verify platforms section exists
     const platforms = page.locator('#platforms');
@@ -419,7 +419,7 @@ test.describe('Intentional Browsing Extension', () => {
 
   test.describe('blocking on fixture pages', () => {
     // Stand-in pages, so these tests never depend on the live sites.
-    const siteHosts = /^https:\/\/(?:www\.)?(?:twitter|x|reddit|youtube|instagram|facebook|tiktok)\.com\//;
+    const siteHosts = /^https:\/\/(?:www\.)?(?:twitter|x|reddit|youtube|instagram|facebook|linkedin|tiktok)\.com\//;
     const siteFixture = (route: import('@playwright/test').Route) => route.fulfill({
       contentType: 'text/html', body: '<!doctype html><title>Site</title><h1>Site page</h1>',
     });
@@ -650,6 +650,63 @@ test.describe('Intentional Browsing Extension', () => {
         expect(await visit(url)).toBe(url);
       });
     }
+
+    test.describe('LinkedIn', () => {
+      const site = 'https://www.linkedin.com';
+      const alternativeUrl = 'https://example.com/read';
+      const openPaths = [
+        '/feed/update/urn:li:activity:123/', '/posts/someone_topic-activity-123', '/in/someone/', '/messaging/thread/abc/',
+        '/jobs/', '/notifications/', '/search/results/all/', '/company/example/', '/login',
+      ];
+      const openFeedInPage = async (page: Page) => {
+        await page.goto(`${site}/jobs/`);
+        await page.evaluate(() => history.pushState({}, '', '/feed/'));
+      };
+
+      test.beforeEach(() => context.route('https://example.com/**', siteFixture));
+      test.afterEach(() => context.unroute('https://example.com/**', siteFixture));
+
+      test('is off by default', async () => {
+        expect(await visit(`${site}/feed/`)).toBe(`${site}/feed/`);
+      });
+
+      for (const [redirectTarget, destination] of [
+        ['blocked', 'blocked'], ['/messaging/', `${site}/messaging/`], ['custom', alternativeUrl],
+      ]) {
+        test(`the ${redirectTarget} option blocks the feed and nothing else`, async () => {
+          await configure('linkedin', { enabled: true, redirectTarget, customSettings: { alternativeUrl } });
+          const expected = destination === 'blocked' ? blockedPage() : destination;
+          for (const path of ['/', '/feed/', '/feed/foryou/']) {
+            expect(await visit(site + path), path).toBe(expected);
+          }
+          for (const path of openPaths) {
+            expect(await visit(site + path), path).toBe(site + path);
+          }
+          const page = await context.newPage();
+          try {
+            await openFeedInPage(page);
+            await expect.poll(() => withoutQuery(page.url())).toBe(expected);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+
+      test('the popup switch applies to a feed that is already open', async () => {
+        const page = await context.newPage();
+        const row = popup.locator('.platform[data-platform="linkedin"]');
+        try {
+          await openFeedInPage(page);
+          await expect(row.locator('input[type="checkbox"]')).not.toBeChecked();
+          await page.waitForTimeout(500);
+          expect(page.url()).toBe(`${site}/feed/`);
+          await row.locator('.platform-toggle').click();
+          await expect(page).toHaveURL(`${site}/messaging/`);
+        } finally {
+          await page.close();
+        }
+      });
+    });
 
     test('the TikTok Messages option reaches messages and sign-in but blocks the rest', async () => {
       await configure('tiktok', { enabled: true, redirectTarget: '/inbox' });

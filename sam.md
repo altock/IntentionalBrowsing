@@ -6,7 +6,7 @@ You open X to answer one message. Twenty minutes later you know a lot about a st
 
 The usual fix is to block the whole site, and it never lasts, because the site is also where your friends, your subscriptions, and your search results live. Intentional Browsing takes the other side of that trade. It blocks the slot machine and leaves the building open: no home feed, but messages, profiles, search, and any link that someone sends you still work.
 
-It began in January 2026 as a 73-line script that did one thing to one site. It now covers six sites in two browsers. Most of the work since then has gone into one promise: what the popup says is blocked is blocked, and everything else opens.
+It began in January 2026 as a 73-line script that did one thing to one site. It now covers seven sites in two browsers. Most of the work since then has gone into one promise: what the popup says is blocked is blocked, and everything else opens.
 
 ## Principles
 
@@ -58,7 +58,7 @@ Chrome and Firefox hire different doormen, but both read the same list, in `src/
 
 **Pitfalls**
 
-- **Selectors rot.** Soft blocks depend on each site's markup. LinkedIn changed, and its support is hidden until [issue 1](https://github.com/altock/IntentionalBrowsing/issues/1) is fixed.
+- **Selectors rot.** Soft blocks depend on each site's markup. LinkedIn rebuilt its feed page, every selector stopped matching, and its support sat hidden for a year. It came back with no selectors at all: the address of the feed is blocked instead. When an address can do the job, don't ask the markup.
 - **Redirects can loop.** If the safe page sits inside a blocked area, you go around forever.
 - **Live sites make bad tests.** They change, and some refuse test browsers. The tests use stand-in pages.
 

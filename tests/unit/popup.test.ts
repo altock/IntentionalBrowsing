@@ -28,7 +28,7 @@ async function mountPopup(
   vi.resetModules();
   await import('../../src/ui/popup.js');
   await vi.waitFor(() => {
-    expect(document.querySelectorAll('.platform')).toHaveLength(6);
+    expect(document.querySelectorAll('.platform')).toHaveLength(7);
   });
 
   return sendMessage;
@@ -62,6 +62,16 @@ describe('popup config updates', () => {
         expect.any(Function)
       );
     });
+  });
+
+  it('shows LinkedIn, off, with only the redirect options that work', async () => {
+    await mountPopup(() => ({ success: true, data: cloneConfig(DEFAULT_STORAGE) }));
+    const row = document.querySelector('.platform[data-platform="linkedin"]')!;
+    expect(row.querySelector('.platform-name')!.textContent).toBe('LinkedIn');
+    expect(row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(false);
+    const select = row.querySelector('select')!;
+    expect(Array.from(select.options, option => option.textContent)).toEqual(['Block page', 'Messages', 'Alternative page']);
+    expect(select.value).toBe('/messaging/');
   });
 
   it('restores stored state when a save fails', async () => {

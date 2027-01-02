@@ -327,6 +327,30 @@ describe('migrateSchema', () => {
       shortsRedirectToWatch: true,
     });
   });
+
+  describe('LinkedIn settings saved by 0.1.0 to 0.1.4', () => {
+    const migrateLinkedIn = (settings: object) => {
+      const stored = deepClone(DEFAULT_STORAGE);
+      Object.assign(stored.platforms.linkedin, settings);
+      return migrateSchema(stored).platforms.linkedin;
+    };
+
+    it('replaces the removed Feed block option and stays off', () => {
+      // Every install saved this, because it was the default.
+      expect(migrateLinkedIn({ enabled: false, redirectTarget: 'feed-block' }))
+        .toMatchObject({ enabled: false, redirectTarget: '/messaging/' });
+    });
+
+    it('does not start blocking where Feed block was on but hid nothing', () => {
+      expect(migrateLinkedIn({ enabled: true, redirectTarget: 'feed-block' }))
+        .toMatchObject({ enabled: false, redirectTarget: '/messaging/' });
+    });
+
+    it('keeps a choice that already worked', () => {
+      expect(migrateLinkedIn({ enabled: true, redirectTarget: 'blocked' }))
+        .toMatchObject({ enabled: true, redirectTarget: 'blocked' });
+    });
+  });
 });
 
 function deepClone<T>(value: T): T {

@@ -8,6 +8,12 @@ import {
 import { DEFAULT_STORAGE } from '../../src/shared/config.js';
 import type { StorageSchema } from '../../src/shared/types.js';
 
+const linkedInOpenPaths = [
+  '/feed/update/urn:li:activity:123/', '/posts/someone_topic-activity-123', '/in/someone/', '/in/someone/recent-activity/all/',
+  '/messaging/', '/messaging/thread/abc/', '/jobs/', '/jobs/view/123/', '/notifications/', '/search/results/all/?keywords=x',
+  '/company/example/posts/', '/mynetwork/', '/login', '/checkpoint/challenge/abc',
+];
+
 describe('matchPattern', () => {
   describe('exact matches', () => {
     it('should match exact path', () => {
@@ -346,6 +352,45 @@ describe('checkUrl', () => {
     it('should block those pages when Block page is chosen', () => {
       expect(getBlockDecision('https://www.tiktok.com/inbox', DEFAULT_STORAGE).shouldBlock).toBe(true);
     });
+  });
+
+  describe('LinkedIn', () => {
+    it('should block the feed and its tabs', () => {
+      // LinkedIn moves /feed/ to /feed/foryou/ inside the page.
+      for (const path of ['/', '/feed', '/feed/', '/feed/?trk=nav', '/feed/foryou/', '/feed/updates']) {
+        const result = checkUrl(`https://www.linkedin.com${path}`);
+        expect(result.shouldBlock, path).toBe(true);
+        expect(result.mode, path).toBe('hard');
+        expect(result.redirectUrl, path).toBe('/messaging/');
+      }
+    });
+
+    it('should allow single posts and everything outside the feed', () => {
+      for (const path of linkedInOpenPaths) {
+        expect(checkUrl(`https://www.linkedin.com${path}`).shouldBlock, path).toBe(false);
+      }
+    });
+
+    it('should be off by default', () => {
+      expect(getBlockDecision('https://www.linkedin.com/feed/', DEFAULT_STORAGE).shouldBlock).toBe(false);
+    });
+
+    for (const redirectTarget of ['/messaging/', 'blocked', 'custom']) {
+      it(`should send only the feed to the ${redirectTarget} option`, () => {
+        const config: StorageSchema = JSON.parse(JSON.stringify(DEFAULT_STORAGE));
+        config.platforms.linkedin = {
+          ...config.platforms.linkedin, enabled: true, redirectTarget,
+          customSettings: { alternativeUrl: 'https://example.com/read' },
+        };
+        expect(getBlockDecision('https://www.linkedin.com/feed/foryou/', config)).toMatchObject({
+          shouldBlock: true, mode: 'hard',
+          redirectUrl: redirectTarget === 'custom' ? 'https://example.com/read' : redirectTarget,
+        });
+        for (const path of linkedInOpenPaths) {
+          expect(getBlockDecision(`https://www.linkedin.com${path}`, config).shouldBlock, path).toBe(false);
+        }
+      });
+    }
   });
 
   describe('Unknown platforms', () => {
